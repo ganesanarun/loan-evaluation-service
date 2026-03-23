@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: loan-evaluation-service
+
+management:
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
