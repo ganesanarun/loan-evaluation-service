@@ -11,7 +11,10 @@ import com.rbih.loan_evaluation_service.command.domain.calculator.InterestCalcul
 import com.rbih.loan_evaluation_service.command.domain.calculator.InterestPremiumCalculator;
 import com.rbih.loan_evaluation_service.command.domain.calculator.LoanSizePremiumContributor;
 import com.rbih.loan_evaluation_service.command.domain.calculator.RiskBandPremiumContributor;
+import com.rbih.loan_evaluation_service.command.domain.eligibility.AgeTenureRule;
 import com.rbih.loan_evaluation_service.command.domain.eligibility.CreditScoreEligibilityRule;
+import com.rbih.loan_evaluation_service.command.domain.eligibility.EligibilityRule;
+import com.rbih.loan_evaluation_service.command.domain.eligibility.EmiAffordabilityRule;
 import com.rbih.loan_evaluation_service.command.domain.eligibility.PreemptiveEligibilityRule;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -48,6 +51,16 @@ public class LoanApplicationConfiguration {
 	@Bean
 	public PreemptiveEligibilityRule creditScoreEligibilityRule() {
 		return new CreditScoreEligibilityRule(600);
+	}
+
+	@Bean
+	public EligibilityRule affordableEligibilityRule() {
+		return new EmiAffordabilityRule(BigDecimal.valueOf(60));
+	}
+
+	@Bean
+	public EligibilityRule AgeTenureEligibilityRule() {
+		return new AgeTenureRule(65);
 	}
 
 }

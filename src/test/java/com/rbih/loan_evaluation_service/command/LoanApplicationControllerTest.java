@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
+import static net.javacrumbs.jsonunit.core.Option.IGNORING_ARRAY_ORDER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -274,6 +275,7 @@ class LoanApplicationControllerTest {
 			var actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
 
 			assertThatJson(actualResponse).withMatcher("any-uuid", new AnyUUIDMatcher())
+				.when(IGNORING_ARRAY_ORDER)
 				.isEqualTo(expectedRejectedResponse);
 		}
 
