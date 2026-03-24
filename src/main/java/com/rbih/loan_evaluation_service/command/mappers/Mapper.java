@@ -1,0 +1,65 @@
+package com.rbih.loan_evaluation_service.command.mappers;
+
+import java.util.List;
+
+import com.rbih.loan_evaluation_service.command.domain.Applicant;
+import com.rbih.loan_evaluation_service.command.domain.EmploymentType;
+import com.rbih.loan_evaluation_service.command.domain.Loan;
+import com.rbih.loan_evaluation_service.command.domain.LoanApplication;
+import com.rbih.loan_evaluation_service.command.domain.LoanApplicationResult;
+import com.rbih.loan_evaluation_service.command.domain.Purpose;
+import com.rbih.loan_evaluation_service.command.model.ApplicantDraft;
+import com.rbih.loan_evaluation_service.command.model.LoanApplicationDraft;
+import com.rbih.loan_evaluation_service.command.model.LoanDraft;
+import com.rbih.loan_evaluation_service.command.model.LoanRejectedRepresentation;
+import com.rbih.loan_evaluation_service.command.model.RejectionReason;
+import org.springframework.stereotype.Component;
+
+@Component
+public class Mapper {
+
+	public LoanApplication from(LoanApplicationDraft draft) {
+		return new LoanApplication(from(draft.getApplicant()), from(draft.getLoan()));
+	}
+
+	public LoanRejectedRepresentation from(LoanApplicationResult.Rejected rejected) {
+		return new LoanRejectedRepresentation(rejected.applicationId(), LoanRejectedRepresentation.StatusEnum.REJECTED,
+				from(rejected.rejectionReasons()));
+	}
+
+	private List<RejectionReason> from(List<com.rbih.loan_evaluation_service.command.domain.RejectionReason> reasons) {
+		return reasons.stream().map(this::from).toList();
+	}
+
+	private RejectionReason from(com.rbih.loan_evaluation_service.command.domain.RejectionReason reason) {
+		return switch (reason) {
+			case LOW_CREDIT_SCORE -> RejectionReason.LOW_CREDIT_SCORE;
+			case AGE_TENURE_LIMIT_EXCEEDED -> RejectionReason.AGE_TENURE_LIMIT_EXCEEDED;
+		};
+	}
+
+	private Applicant from(ApplicantDraft draft) {
+		return new Applicant(draft.getName(), draft.getAge(), draft.getCreditScore(), from(draft.getEmploymentType()),
+				draft.getMonthlyIncome());
+	}
+
+	private EmploymentType from(com.rbih.loan_evaluation_service.command.model.EmploymentType type) {
+		return switch (type) {
+			case SALARIED -> EmploymentType.SALARIED;
+			case SELF_EMPLOYED -> EmploymentType.SELF_EMPLOYED;
+		};
+	}
+
+	private Loan from(LoanDraft draft) {
+		return new Loan(draft.getAmount(), from(draft.getPurpose()), draft.getTenureMonths());
+	}
+
+	private Purpose from(com.rbih.loan_evaluation_service.command.model.LoanPurpose purpose) {
+		return switch (purpose) {
+			case HOME -> Purpose.HOME;
+			case PERSONAL -> Purpose.PERSONAL;
+			case AUTO -> Purpose.AUTO;
+		};
+	}
+
+}

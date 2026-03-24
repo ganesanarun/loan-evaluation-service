@@ -2,11 +2,13 @@ package com.rbih.loan_evaluation_service.command;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 import java.util.stream.StreamSupport;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.rbih.loan_evaluation_service.matchers.AnyUUIDMatcher;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -18,8 +20,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -109,6 +113,51 @@ class LoanApplicationControllerTest {
 			JsonNode actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
 
 			assertThat(sortErrorsByField(actualResponse)).isEqualTo(expectedErrorResponse);
+		}
+
+	}
+
+	@Nested
+	@DisplayName("Rejection of POST /applications")
+	class RejectionErrors {
+
+		@Test
+		void rejectWhenCreditScoreIsLesserThan600() throws Exception {
+			var lowerCreditScore = new Random().nextInt(300, 600);
+			var payload = """
+					{
+					   "applicant": {
+					     "name": "John Doe",
+					     "age": 30,
+					     "monthlyIncome": 75000,
+					     "employmentType": "SALARIED",
+					     "creditScore": %d
+					   },
+					   "loan": {
+					     "amount": 500000,
+					     "tenureMonths": 36,
+					     "purpose": "PERSONAL"
+					   }
+					 }
+					""".formatted(lowerCreditScore);
+			var expectedResponse = """
+					{
+					  "applicationId": "${json-unit.matches:any-uuid}",
+					          "status": "REJECTED",
+					          "rejectionReasons": [
+					              "LOW_CREDIT_SCORE"
+					          ]
+					}
+					""";
+			var expectedSuccessResponse = objectMapper.readTree(expectedResponse);
+
+			var result = mockMvc.perform(post("/applications").contentType(MediaType.APPLICATION_JSON).content(payload))
+				.andExpect(status().isUnprocessableContent())
+				.andReturn();
+			var actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
+
+			assertThatJson(actualResponse).withMatcher("any-uuid", new AnyUUIDMatcher())
+				.isEqualTo(expectedSuccessResponse);
 		}
 
 	}

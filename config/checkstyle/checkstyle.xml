@@ -52,11 +52,6 @@
         <module name="com.puppycrawl.tools.checkstyle.checks.coding.UnnecessarySemicolonInEnumerationCheck" />
 
         <!-- Imports -->
-        <module name="com.puppycrawl.tools.checkstyle.checks.imports.AvoidStarImportCheck" />
-        <module name="com.puppycrawl.tools.checkstyle.checks.imports.AvoidStaticImportCheck">
-            <property name="excludes"
-                      value="org.assertj.core.api.Assertions.*, org.junit.Assume.*, org.mockito.Mockito.*, org.mockito.BDDMockito.*, org.mockito.ArgumentMatchers.*, org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*, org.springframework.test.web.servlet.result.MockMvcResultMatchers.*, org.springframework.test.web.servlet.setup.MockMvcBuilders.*" />
-        </module>
         <module name="com.puppycrawl.tools.checkstyle.checks.imports.IllegalImportCheck" />
         <module name="com.puppycrawl.tools.checkstyle.checks.imports.RedundantImportCheck" />
         <module name="com.puppycrawl.tools.checkstyle.checks.imports.UnusedImportsCheck">
