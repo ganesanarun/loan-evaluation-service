@@ -202,4 +202,52 @@ class LoanApplicationControllerTest {
 
 	}
 
+	@Nested
+	@DisplayName("Accepted POST /applications")
+	class SuccessfulAcceptedLoanApplications {
+
+		@Test
+		void returnSuccessfulResponse() throws Exception {
+			var payload = """
+					{
+					   "applicant": {
+					     "name": "John Doe",
+					     "age": 30,
+					     "monthlyIncome": 75000,
+					     "employmentType": "SALARIED",
+					     "creditScore": 770
+					   },
+					   "loan": {
+					     "amount": 500000,
+					     "tenureMonths": 36,
+					     "purpose": "PERSONAL"
+					   }
+					 }
+					""";
+			var expectedResponse = """
+					{
+					  "applicationId": "${json-unit.matches:any-uuid}",
+					  "status": "APPROVED",
+					  "riskBand": "LOW",
+					  "offer": {
+					    "interestRate": 12.0,
+					    "tenureMonths": 36,
+					    "emi": 16607.15,
+					    "totalPayable": 597857.4
+					  }
+					}
+					""";
+			var expectedSuccessResponse = objectMapper.readTree(expectedResponse);
+
+			var result = mockMvc.perform(post("/applications").contentType(MediaType.APPLICATION_JSON).content(payload))
+				.andExpect(status().isOk())
+				.andReturn();
+			var actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
+
+			assertThatJson(actualResponse).withMatcher("any-uuid", new AnyUUIDMatcher())
+				.isEqualTo(expectedSuccessResponse);
+		}
+
+	}
+
 }

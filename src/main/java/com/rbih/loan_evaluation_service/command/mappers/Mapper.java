@@ -7,12 +7,16 @@ import com.rbih.loan_evaluation_service.command.domain.EmploymentType;
 import com.rbih.loan_evaluation_service.command.domain.Loan;
 import com.rbih.loan_evaluation_service.command.domain.LoanApplication;
 import com.rbih.loan_evaluation_service.command.domain.LoanApplicationResult;
+import com.rbih.loan_evaluation_service.command.domain.Offer;
 import com.rbih.loan_evaluation_service.command.domain.Purpose;
 import com.rbih.loan_evaluation_service.command.model.ApplicantDraft;
 import com.rbih.loan_evaluation_service.command.model.LoanApplicationDraft;
+import com.rbih.loan_evaluation_service.command.model.LoanApprovedRepresentation;
 import com.rbih.loan_evaluation_service.command.model.LoanDraft;
+import com.rbih.loan_evaluation_service.command.model.LoanOffer;
 import com.rbih.loan_evaluation_service.command.model.LoanRejectedRepresentation;
 import com.rbih.loan_evaluation_service.command.model.RejectionReason;
+import com.rbih.loan_evaluation_service.command.model.RiskBand;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -59,6 +63,25 @@ public class Mapper {
 			case HOME -> Purpose.HOME;
 			case PERSONAL -> Purpose.PERSONAL;
 			case AUTO -> Purpose.AUTO;
+		};
+	}
+
+	public LoanApprovedRepresentation from(LoanApplicationResult.Approved approved) {
+		return new LoanApprovedRepresentation().applicationId(approved.applicationId())
+			.status(LoanApprovedRepresentation.StatusEnum.APPROVED)
+			.riskBand(from(approved.riskBand()))
+			.offer(from(approved.offer()));
+	}
+
+	private LoanOffer from(Offer offer) {
+		return new LoanOffer(offer.interestRate(), offer.tenureMonths(), offer.emi(), offer.totalPayable());
+	}
+
+	private RiskBand from(com.rbih.loan_evaluation_service.command.domain.RiskBand riskBand) {
+		return switch (riskBand) {
+			case LOW -> RiskBand.LOW;
+			case MEDIUM -> RiskBand.MEDIUM;
+			case HIGH -> RiskBand.HIGH;
 		};
 	}
 

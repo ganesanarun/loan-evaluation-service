@@ -23,6 +23,7 @@ public class LoanApplicationController implements LoanApplicationApi {
 		return switch (loanApplicationService.evaluateThis(application)) {
 			case LoanApplicationResult.Rejected rejected ->
 				ResponseEntity.unprocessableContent().body(mapper.from(rejected));
+			case LoanApplicationResult.Approved approved -> ResponseEntity.ok(mapper.from(approved));
 		};
 	}
 

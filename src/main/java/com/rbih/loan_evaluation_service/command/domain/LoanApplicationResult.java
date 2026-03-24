@@ -8,4 +8,7 @@ public sealed interface LoanApplicationResult {
 	record Rejected(UUID applicationId, List<RejectionReason> rejectionReasons) implements LoanApplicationResult {
 	}
 
+	record Approved(UUID applicationId, RiskBand riskBand, Offer offer) implements LoanApplicationResult {
+	}
+
 }
