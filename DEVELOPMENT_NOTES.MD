@@ -33,9 +33,21 @@ have a clear contract between the layers. This allows for better maintainability
   made before proceeding with the next steps. This is a simplifying assumption, as in reality, the process could be
   asynchronous, with the applicant receiving notifications about the status of their application.
 
+* EMI Threshold: 60% vs 50%; The assignment contains a conflict, Section 3 (Eligibility Rules) states
+  "Reject if EMI > 60% of monthly income", while Section 6 (Offer Generation) states "Offer is valid only if EMI ≤ 50%".
+  The implementation uses **60%** as defined in the primary eligibility rules section, and the rejection reason code
+  (`EMI_EXCEEDS_60_PERCENT`) reflects this.
+
 ## Trade-offs
 
 * Right now, included h2 database for simplicity, which could be easily replaced with another database in the future.
+* Flat entity vs normalized schema Applicant and loan fields are flattened into `loan_application` rather than split
+  into separate tables. For an audit-oriented read use case, a single-row-per-application layout
+  is simpler to query and avoids joins. The trade-off is some column density on the table.
+* Because of the time constraints, I have not implemented schema migration or complete audit.
+* From the commits, you can see that writing tests at controller level without mocking the service layer allows me to
+  refactor the service layer without having to change the tests. However, if complex business logic required
+  having more tests at the domain level, would write more tests at the domain level as well when needed.
 
 ## Future Improvements
 
@@ -45,3 +57,21 @@ have a clear contract between the layers. This allows for better maintainability
 
 * Implementing a more sophisticated loan evaluation algorithm, which could take into account more factors and use
   dynamic premiums fetched from the database, instead of both hard coded premium types and values.
+
+* Will add jacoco for code coverage to prove that the tests are covering the code well and to identify any gaps in the
+  test coverage.
+
+* Structured logging with correlation IDs to make it easier to trace the flow of a loan application through the system
+  and to debug any issues that may arise.
+
+* Implement the robust config table to store the EMI threshold and the premium types and values instead of hardcoding
+  them in the code, which would allow for more flexibility and easier maintenance in the future.
+  And allow capturing the history of changes to these values for audit purposes as well.
+
+* Implementing a more robust audit mechanism to capture decisions made.
+
+* Expose the other endpoints for fetching the loan application status and the offer details, which would allow the applicant to check the
+  status of their application and the details of the offer if they are eligible.
+
+* Making the loan evaluation process asynchronous, which would allow for better scalability and a better user experience
+  when the evaluation process takes longer than expected.
