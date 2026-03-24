@@ -8,6 +8,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import static com.rbih.loan_evaluation_service.command.domain.RejectionReason.AGE_TENURE_LIMIT_EXCEEDED;
+import static com.rbih.loan_evaluation_service.command.domain.RejectionReason.EMI_EXCEEDS_60_PERCENT;
 import static com.rbih.loan_evaluation_service.command.domain.RejectionReason.LOW_CREDIT_SCORE;
 
 @Service
@@ -22,14 +24,21 @@ public class LoanApplicationService {
 			return new LoanApplicationResult.Rejected(UUID.randomUUID(), List.of(LOW_CREDIT_SCORE));
 		}
 		if (isLoanTenureAgeExceedingLimit(application)) {
-			return new LoanApplicationResult.Rejected(UUID.randomUUID(),
-					List.of(RejectionReason.AGE_TENURE_LIMIT_EXCEEDED));
+			return new LoanApplicationResult.Rejected(UUID.randomUUID(), List.of(AGE_TENURE_LIMIT_EXCEEDED));
 		}
 		var interestRate = getInterestRate();
 		var emiPayables = getEMIForThis(application, interestRate);
+		if (isEmiGreaterThanPercentageOfSalaryLimit(application, emiPayables)) {
+			return new LoanApplicationResult.Rejected(UUID.randomUUID(), List.of(EMI_EXCEEDS_60_PERCENT));
+		}
 		var riskBand = getRiskBankOf(application.applicant().creditScore());
 		return new LoanApplicationResult.Approved(UUID.randomUUID(), riskBand, new Offer(interestRate,
 				application.loan().tenureMonths(), emiPayables.emi(), emiPayables.totalPayable()));
+	}
+
+	private boolean isEmiGreaterThanPercentageOfSalaryLimit(LoanApplication application, EmiPayables emiPayables) {
+		return emiPayables.emi()
+			.compareTo(application.applicant().monthlyIncome().multiply(BigDecimal.valueOf(0.6))) > 0;
 	}
 
 	private RiskBand getRiskBankOf(Integer creditScore) {

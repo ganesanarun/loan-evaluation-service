@@ -39,6 +39,7 @@ public class Mapper {
 		return switch (reason) {
 			case LOW_CREDIT_SCORE -> RejectionReason.LOW_CREDIT_SCORE;
 			case AGE_TENURE_LIMIT_EXCEEDED -> RejectionReason.AGE_TENURE_LIMIT_EXCEEDED;
+			case EMI_EXCEEDS_60_PERCENT -> RejectionReason.EMI_EXCEEDS_60_PERCENT;
 		};
 	}
 
