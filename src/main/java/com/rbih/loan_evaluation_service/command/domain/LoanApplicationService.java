@@ -1,11 +1,10 @@
 package com.rbih.loan_evaluation_service.command.domain;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.util.List;
 import java.util.UUID;
 
+import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import static com.rbih.loan_evaluation_service.command.domain.RejectionReason.AGE_TENURE_LIMIT_EXCEEDED;
@@ -13,11 +12,10 @@ import static com.rbih.loan_evaluation_service.command.domain.RejectionReason.EM
 import static com.rbih.loan_evaluation_service.command.domain.RejectionReason.LOW_CREDIT_SCORE;
 
 @Service
+@AllArgsConstructor
 public class LoanApplicationService {
 
-	private static final MathContext MC = new MathContext(20, RoundingMode.HALF_UP);
-
-	private static final int MONEY_SCALE = 2;
+	private final EmiCalculator emiCalculator;
 
 	public LoanApplicationResult evaluateThis(LoanApplication application) {
 		if (isLowCreditScore(application)) {
@@ -27,7 +25,8 @@ public class LoanApplicationService {
 			return new LoanApplicationResult.Rejected(UUID.randomUUID(), List.of(AGE_TENURE_LIMIT_EXCEEDED));
 		}
 		var interestRate = getInterestRate(application);
-		var emiPayables = getEMIForThis(application, interestRate);
+		var emiPayables = emiCalculator.calculate(application.loan().amount(), application.loan().tenureMonths(),
+				interestRate);
 		if (isEmiGreaterThanPercentageOfSalaryLimit(application, emiPayables)) {
 			return new LoanApplicationResult.Rejected(UUID.randomUUID(), List.of(EMI_EXCEEDS_60_PERCENT));
 		}
@@ -50,22 +49,6 @@ public class LoanApplicationService {
 			case Integer score when score >= 600 -> RiskBand.HIGH;
 			default -> throw new IllegalArgumentException("Unsupported creditScore: " + creditScore);
 		};
-	}
-
-	/*
-	 * EMI = P * r * (1+r)^n / ((1+r)^n - 1)
-	 */
-	private EmiPayables getEMIForThis(LoanApplication application, BigDecimal interestRate) {
-		final var monthlyRateDivisor = BigDecimal.valueOf(1200);
-		var principal = application.loan().amount();
-		int tenureMonths = application.loan().tenureMonths();
-		var monthlyRate = interestRate.divide(monthlyRateDivisor, MC);
-		var onePlusRPowerN = BigDecimal.ONE.add(monthlyRate).pow(tenureMonths, MC);
-		var numerator = principal.multiply(monthlyRate, MC).multiply(onePlusRPowerN, MC);
-		var denominator = onePlusRPowerN.subtract(BigDecimal.ONE);
-		var emi = numerator.divide(denominator, MONEY_SCALE, RoundingMode.HALF_UP);
-		var totalPayable = emi.multiply(BigDecimal.valueOf(tenureMonths)).setScale(MONEY_SCALE, RoundingMode.HALF_UP);
-		return new EmiPayables(emi, totalPayable);
 	}
 
 	private BigDecimal getInterestRate(LoanApplication application) {
