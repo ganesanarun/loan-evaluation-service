@@ -160,6 +160,46 @@ class LoanApplicationControllerTest {
 				.isEqualTo(expectedSuccessResponse);
 		}
 
+		@Test
+		void rejectWhenTenurePlusAgeIsGreaterThan65() throws Exception {
+			var age = new Random().nextInt(41, 60);
+			var tenureInMonths = new Random().nextInt(320, 360);
+			var payload = """
+					{
+					   "applicant": {
+					     "name": "John Doe",
+					     "age": %d,
+					     "monthlyIncome": 75000,
+					     "employmentType": "SALARIED",
+					     "creditScore": 700
+					   },
+					   "loan": {
+					     "amount": 500000,
+					     "tenureMonths": %d,
+					     "purpose": "PERSONAL"
+					   }
+					 }
+					""".formatted(age, tenureInMonths);
+			var expectedResponse = """
+					{
+					  "applicationId": "${json-unit.matches:any-uuid}",
+					        "status": "REJECTED",
+					        "rejectionReasons": [
+					            "AGE_TENURE_LIMIT_EXCEEDED"
+					        ]
+					}
+					""";
+			var expectedSuccessResponse = objectMapper.readTree(expectedResponse);
+
+			var result = mockMvc.perform(post("/applications").contentType(MediaType.APPLICATION_JSON).content(payload))
+				.andExpect(status().isUnprocessableContent())
+				.andReturn();
+			var actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
+
+			assertThatJson(actualResponse).withMatcher("any-uuid", new AnyUUIDMatcher())
+				.isEqualTo(expectedSuccessResponse);
+		}
+
 	}
 
 }

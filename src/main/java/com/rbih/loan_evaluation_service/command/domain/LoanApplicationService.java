@@ -14,11 +14,21 @@ public class LoanApplicationService {
 		if (isLowCreditScore(application)) {
 			return new LoanApplicationResult.Rejected(UUID.randomUUID(), List.of(LOW_CREDIT_SCORE));
 		}
+		if (isLoanTenureAgeExceedingLimit(application)) {
+			return new LoanApplicationResult.Rejected(UUID.randomUUID(),
+					List.of(RejectionReason.AGE_TENURE_LIMIT_EXCEEDED));
+		}
 		return null;
 	}
 
 	private boolean isLowCreditScore(LoanApplication application) {
 		return application.applicant().creditScore() < 600;
+	}
+
+	private boolean isLoanTenureAgeExceedingLimit(LoanApplication application) {
+		var ageOfApplicantInYears = application.applicant().age();
+		var tenureInYears = application.loan().tenureMonths() / 12;
+		return ageOfApplicantInYears + tenureInYears > 65;
 	}
 
 }
