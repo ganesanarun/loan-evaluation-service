@@ -373,6 +373,49 @@ class LoanApplicationControllerTest {
 				.isEqualTo(expectedSuccessResponse);
 		}
 
+		@Test
+		void returnSuccessfulWithEmploymentPremium() throws Exception {
+			var lowRiskCreditScore = new Random().nextInt(750, 901);
+			var payload = """
+					{
+					   "applicant": {
+					     "name": "John Doe",
+					     "age": 30,
+					     "monthlyIncome": 75000,
+					     "employmentType": "SELF_EMPLOYED",
+					     "creditScore": %d
+					   },
+					   "loan": {
+					     "amount": 500000,
+					     "tenureMonths": 36,
+					     "purpose": "PERSONAL"
+					   }
+					 }
+					""".formatted(lowRiskCreditScore);
+			var expectedResponse = """
+					{
+					  "applicationId": "${json-unit.matches:any-uuid}",
+					  "status": "APPROVED",
+					  "riskBand": "LOW",
+					  "offer": {
+					    "interestRate": 13.0,
+					    "tenureMonths": 36,
+					    "emi": 16846.98,
+					    "totalPayable": 606491.28
+					  }
+					}
+					""";
+			var expectedSuccessResponse = objectMapper.readTree(expectedResponse);
+
+			var result = mockMvc.perform(post("/applications").contentType(MediaType.APPLICATION_JSON).content(payload))
+				.andExpect(status().isOk())
+				.andReturn();
+			var actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
+
+			assertThatJson(actualResponse).withMatcher("any-uuid", new AnyUUIDMatcher())
+				.isEqualTo(expectedSuccessResponse);
+		}
+
 	}
 
 }
