@@ -1,0 +1,46 @@
+package com.rbih.loan_evaluation_service.command.config;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import com.rbih.loan_evaluation_service.command.domain.RiskBandCalculator;
+import com.rbih.loan_evaluation_service.command.domain.calculator.AccumulativeRateCalculator;
+import com.rbih.loan_evaluation_service.command.domain.calculator.BaseInterestRateCalculator;
+import com.rbih.loan_evaluation_service.command.domain.calculator.EmploymentTypePremiumContributor;
+import com.rbih.loan_evaluation_service.command.domain.calculator.InterestCalculator;
+import com.rbih.loan_evaluation_service.command.domain.calculator.InterestPremiumCalculator;
+import com.rbih.loan_evaluation_service.command.domain.calculator.LoanSizePremiumContributor;
+import com.rbih.loan_evaluation_service.command.domain.calculator.RiskBandPremiumContributor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class LoanApplicationConfiguration {
+
+	@Bean
+	public BaseInterestRateCalculator baseInterestCalculator() {
+		return new BaseInterestRateCalculator(new BigDecimal("12.0"));
+	}
+
+	@Bean
+	public InterestPremiumCalculator riskBandPremiumContributor(RiskBandCalculator riskBandCalculator) {
+		return new RiskBandPremiumContributor(riskBandCalculator);
+	}
+
+	@Bean
+	public InterestPremiumCalculator loanSizePremiumContributor() {
+		return new LoanSizePremiumContributor(new BigDecimal(10_00_000));
+	}
+
+	@Bean
+	public InterestPremiumCalculator employmentPremiumContributor() {
+		return new EmploymentTypePremiumContributor();
+	}
+
+	@Bean
+	public InterestCalculator interestCalculator(BaseInterestRateCalculator baseInterestCalculator,
+			List<InterestPremiumCalculator> premiumContributors) {
+		return new AccumulativeRateCalculator(baseInterestCalculator, premiumContributors);
+	}
+
+}
