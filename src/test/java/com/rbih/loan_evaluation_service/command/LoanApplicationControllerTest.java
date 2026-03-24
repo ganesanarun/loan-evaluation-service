@@ -1,13 +1,9 @@
 package com.rbih.loan_evaluation_service.command;
 
-import java.util.Comparator;
-import java.util.List;
 import java.util.Random;
-import java.util.stream.StreamSupport;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.rbih.loan_evaluation_service.matchers.AnyUUIDMatcher;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -34,20 +30,6 @@ class LoanApplicationControllerTest {
 	private MockMvc mockMvc;
 
 	private final ObjectMapper objectMapper = new ObjectMapper();
-
-	// utility
-	private JsonNode sortErrorsByField(JsonNode node) {
-		var copy = node.deepCopy();
-		var errors = (ArrayNode) copy.get("errors");
-
-		List<JsonNode> sorted = StreamSupport.stream(errors.spliterator(), false)
-			.sorted(Comparator.comparing(e -> e.path("field").asText()))
-			.toList();
-
-		errors.removeAll();
-		sorted.forEach(errors::add);
-		return copy;
-	}
 
 	@Nested
 	@DisplayName("Validation errors of POST /applications")
@@ -113,7 +95,7 @@ class LoanApplicationControllerTest {
 				.andReturn();
 			JsonNode actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
 
-			assertThat(sortErrorsByField(actualResponse)).isEqualTo(expectedErrorResponse);
+			assertThatJson(actualResponse).when(IGNORING_ARRAY_ORDER).isEqualTo(expectedErrorResponse);
 		}
 
 	}
