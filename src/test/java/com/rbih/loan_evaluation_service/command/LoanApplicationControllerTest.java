@@ -1,0 +1,116 @@
+package com.rbih.loan_evaluation_service.command;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.StreamSupport;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class LoanApplicationControllerTest {
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	private final ObjectMapper objectMapper = new ObjectMapper();
+
+	// utility
+	private JsonNode sortErrorsByField(JsonNode node) {
+		var copy = node.deepCopy();
+		var errors = (ArrayNode) copy.get("errors");
+
+		List<JsonNode> sorted = StreamSupport.stream(errors.spliterator(), false)
+			.sorted(Comparator.comparing(e -> e.path("field").asText()))
+			.toList();
+
+		errors.removeAll();
+		sorted.forEach(errors::add);
+		return copy;
+	}
+
+	@Nested
+	@DisplayName("Validation errors of POST /applications")
+	class ValidationErrors {
+
+		@Test
+		void shouldReturnAllValidationErrorsInOneResponse() throws Exception {
+			String payload = """
+					{
+					  "applicant": {
+					    "name": "",
+					    "age": 18,
+					    "monthlyIncome": null,
+					    "employmentType": "SALARIED",
+					    "creditScore": 200
+					  },
+					  "loan": {
+					    "amount": 5000,
+					    "tenureMonths": 3,
+					    "purpose": "PERSONAL"
+					  }
+					}
+					""";
+			var expectedResponse = """
+					{
+					  "error": "Bad Request",
+					  "errors": [
+					    {
+					      "field": "applicant.age",
+					      "message": "must be greater than or equal to 21"
+					    },
+					    {
+					      "field": "applicant.creditScore",
+					      "message": "must be greater than or equal to 300"
+					    },
+					    {
+					    "field": "applicant.monthlyIncome",
+					    "message": "must not be null"
+					    },
+					    {
+					      "field": "applicant.name",
+					      "message": "size must be between 1 and 100"
+					    },
+					    {
+					      "field": "loan.amount",
+					      "message": "must be greater than or equal to 10000"
+					    },
+					    {
+					      "field": "loan.tenureMonths",
+					      "message": "must be greater than or equal to 6"
+					    }
+					  ],
+					  "message": "Validation failed: 6 errors",
+					  "status": 400
+					}
+					""";
+			JsonNode expectedErrorResponse = objectMapper.readTree(expectedResponse);
+
+			MvcResult result = mockMvc
+				.perform(post("/applications").contentType(MediaType.APPLICATION_JSON).content(payload))
+				.andExpect(status -> assertThat(status.getResponse().getStatus())
+					.isEqualTo(HttpStatus.BAD_REQUEST.value()))
+				.andReturn();
+			JsonNode actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
+
+			assertThat(sortErrorsByField(actualResponse)).isEqualTo(expectedErrorResponse);
+		}
+
+	}
+
+}
