@@ -5,6 +5,9 @@
 
 <suppressions>
     <suppress
+            checks=".*"
+            files="[/\\]build[/\\]generated[/\\]" />
+    <suppress
             checks="HideUtilityClassConstructor"
             files="^.*[/\\]src[/\\]main[/\\]java[/\\]com[/\\]rbih[/\\]loan_evaluation_service[/\\]LoanEvaluationServiceApplication\.java$" />
 </suppressions>

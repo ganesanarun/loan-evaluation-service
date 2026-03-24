@@ -1,0 +1,326 @@
+openapi: 3.0.3
+info:
+  title: Loan Evaluation Service API
+  description: |
+    API for evaluating loan applications. Accepts applicant and loan details,
+    validates the input, evaluates risk, and returns a loan offer or rejection.
+  version: 1.0.0
+  contact:
+    name: RBIH Engineering
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: loan-application
+    description: Loan application evaluation operations
+
+paths:
+  /applications:
+    post:
+      tags:
+        - loan-application
+      summary: Evaluate a loan application
+      description: |
+        Submits a loan application for evaluation. The service validates the
+        applicant and loan details, assesses risk, and returns an offer or
+        rejection decision.
+      operationId: evaluateLoan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanApplicationDraft'
+            example:
+              applicant:
+                name: "John Doe"
+                age: 30
+                monthlyIncome: 75000
+                employmentType: "SALARIED"
+                creditScore: 720
+              loan:
+                amount: 500000
+                tenureMonths: 36
+                purpose: "PERSONAL"
+      responses:
+        '200':
+          description: Loan application evaluated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApprovedRepresentation'
+              example:
+                applicationId: "550e8400-e29b-41d4-a716-446655440000"
+                status: "APPROVED"
+                riskBand: "LOW"
+                offer:
+                  interestRate: 13.5
+                  tenureMonths: 36
+                  emi: 16234.23
+                  totalPayable: 584432.23
+        '400':
+          description: Invalid request — validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorRepresentation'
+              example:
+                status: 400
+                error: "Bad Request"
+                message: "Validation failed"
+                errors:
+                  - field: "applicant.age"
+                    message: "Age must be between 21 and 60"
+                  - field: "applicant.creditScore"
+                    message: "Credit score must be between 300 and 900"
+        '422':
+          description: Loan application rejected due to risk assessment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanRejectedRepresentation'
+              example:
+                applicationId: "550e8400-e29b-41d4-a716-446655440001"
+                status: "REJECTED"
+                rejectionReasons:
+                  - "EMI_EXCEEDS_60_PERCENT"
+                  - "AGE_TENURE_LIMIT_EXCEEDED"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorRepresentation'
+              example:
+                status: 500
+                error: "Internal Server Error"
+                message: "An unexpected error occurred"
+
+components:
+  schemas:
+    LoanApplicationDraft:
+      type: object
+      required:
+        - applicant
+        - loan
+      properties:
+        applicant:
+          $ref: '#/components/schemas/ApplicantDraft'
+        loan:
+          $ref: '#/components/schemas/LoanDraft'
+    ApplicantDraft:
+      type: object
+      required:
+        - name
+        - age
+        - monthlyIncome
+        - employmentType
+        - creditScore
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Full name of the applicant
+          example: "John Doe"
+        age:
+          type: integer
+          format: int32
+          minimum: 21
+          maximum: 60
+          description: Age of the applicant (must be between 21 and 60)
+          example: 30
+        monthlyIncome:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+          description: Monthly income of the applicant (must be greater than 0)
+          example: 75000.00
+        employmentType:
+          $ref: '#/components/schemas/EmploymentType'
+        creditScore:
+          type: integer
+          format: int32
+          minimum: 300
+          maximum: 900
+          description: Credit score of the applicant (must be between 300 and 900)
+          example: 720
+
+    LoanDraft:
+      type: object
+      required:
+        - amount
+        - tenureMonths
+        - purpose
+      properties:
+        amount:
+          type: number
+          format: double
+          minimum: 10000
+          maximum: 5000000
+          description: Requested loan amount in INR (between ₹10,000 and ₹50,00,000)
+          example: 500000.00
+        tenureMonths:
+          type: integer
+          format: int32
+          minimum: 6
+          maximum: 360
+          description: Loan tenure in months (between 6 and 360)
+          example: 36
+        purpose:
+          $ref: '#/components/schemas/LoanPurpose'
+    LoanApprovedRepresentation:
+      type: object
+      required:
+        - applicationId
+        - status
+        - riskBand
+        - offer
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+          description: Unique identifier for the loan application
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        status:
+          type: string
+          enum:
+            - APPROVED
+          description: Always APPROVED for this response
+          example: "APPROVED"
+        riskBand:
+          $ref: '#/components/schemas/RiskBand'
+        offer:
+          $ref: '#/components/schemas/LoanOffer'
+
+    LoanRejectedRepresentation:
+      type: object
+      required:
+        - applicationId
+        - status
+        - rejectionReasons
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+          description: Unique identifier for the loan application
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        status:
+          type: string
+          enum:
+            - REJECTED
+          description: Always REJECTED for this response
+          example: "REJECTED"
+        rejectionReasons:
+          type: array
+          minItems: 1
+          description: One or more reasons explaining why the application was rejected
+          items:
+            $ref: '#/components/schemas/RejectionReason'
+    LoanOffer:
+      type: object
+      required:
+        - interestRate
+        - tenureMonths
+        - emi
+        - totalPayable
+      properties:
+        interestRate:
+          type: number
+          format: double
+          description: Annual interest rate (%) offered
+          example: 13.5
+        tenureMonths:
+          type: integer
+          format: int32
+          description: Approved tenure in months
+          example: 36
+        emi:
+          type: number
+          format: double
+          description: Equated Monthly Instalment (INR)
+          example: 16234.23
+        totalPayable:
+          type: number
+          format: double
+          description: Total amount payable over the loan tenure (INR)
+          example: 584432.23
+    ValidationErrorRepresentation:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "Validation failed"
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      properties:
+        field:
+          type: string
+          description: The field that failed validation
+          example: "applicant.age"
+        message:
+          type: string
+          description: Human-readable validation error message
+          example: "Age must be between 21 and 60"
+
+    ErrorRepresentation:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 500
+        error:
+          type: string
+          example: "Internal Server Error"
+        message:
+          type: string
+          example: "An unexpected error occurred"
+
+    EmploymentType:
+      type: string
+      enum:
+        - SALARIED
+        - SELF_EMPLOYED
+      description: Type of employment
+      example: "SALARIED"
+
+    LoanPurpose:
+      type: string
+      enum:
+        - PERSONAL
+        - HOME
+        - AUTO
+      description: Purpose of the loan
+      example: "PERSONAL"
+
+    RiskBand:
+      type: string
+      enum:
+        - LOW
+        - MEDIUM
+        - HIGH
+      description: Risk classification of the applicant
+      example: "LOW"
+
+    RejectionReason:
+      type: string
+      description: Machine-readable reason code explaining why a loan was rejected
+      enum:
+        - LOW_CREDIT_SCORE
+        - EMI_EXCEEDS_60_PERCENT
+        - AGE_TENURE_LIMIT_EXCEEDED
+      example: "EMI_EXCEEDS_60_PERCENT"
+
