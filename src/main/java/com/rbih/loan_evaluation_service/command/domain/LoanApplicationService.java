@@ -70,11 +70,19 @@ public class LoanApplicationService {
 
 	private BigDecimal getInterestRate(LoanApplication application) {
 		var riskPremiumInterestRate = getRiskPremiumInterestRate(application);
-		var employmentPremiumInterestRate = getEmploymentPremimumInterestRate(application);
-		return getBaseInterestRate().add(riskPremiumInterestRate).add(employmentPremiumInterestRate);
+		var employmentPremiumInterestRate = getEmploymentPremiumInterestRate(application);
+		var loanSizePremiumInterestRate = getLoanSizePremiumInterestRate(application);
+		return getBaseInterestRate().add(riskPremiumInterestRate)
+			.add(employmentPremiumInterestRate)
+			.add(loanSizePremiumInterestRate);
 	}
 
-	private BigDecimal getEmploymentPremimumInterestRate(LoanApplication application) {
+	private BigDecimal getLoanSizePremiumInterestRate(LoanApplication application) {
+		return application.loan().amount().compareTo(BigDecimal.valueOf(10_00_000)) > 0 ? new BigDecimal("0.5")
+				: new BigDecimal("0.0");
+	}
+
+	private BigDecimal getEmploymentPremiumInterestRate(LoanApplication application) {
 		return switch (application.applicant().employmentType()) {
 			case SALARIED -> new BigDecimal("0.0");
 			case SELF_EMPLOYED -> new BigDecimal("1.0");

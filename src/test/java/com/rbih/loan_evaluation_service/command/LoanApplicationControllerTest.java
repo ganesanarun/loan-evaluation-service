@@ -416,6 +416,92 @@ class LoanApplicationControllerTest {
 				.isEqualTo(expectedSuccessResponse);
 		}
 
+		@Test
+		void returnSuccessfulResponseWithLoanSizePremium() throws Exception {
+			var lowRiskCreditScore = new Random().nextInt(750, 901);
+			var payload = """
+					{
+					   "applicant": {
+					     "name": "John Doe",
+					     "age": 30,
+					     "monthlyIncome": 75000,
+					     "employmentType": "SALARIED",
+					     "creditScore": %d
+					   },
+					   "loan": {
+					     "amount": 1000001,
+					     "tenureMonths": 36,
+					     "purpose": "PERSONAL"
+					   }
+					 }
+					""".formatted(lowRiskCreditScore);
+			var expectedResponse = """
+					{
+					  "applicationId": "${json-unit.matches:any-uuid}",
+					  "status": "APPROVED",
+					  "riskBand": "LOW",
+					  "offer": {
+					    "interestRate": 12.5,
+					    "tenureMonths": 36,
+					    "emi": 33453.66,
+					    "totalPayable": 1204331.76
+					  }
+					}
+					""";
+			var expectedSuccessResponse = objectMapper.readTree(expectedResponse);
+
+			var result = mockMvc.perform(post("/applications").contentType(MediaType.APPLICATION_JSON).content(payload))
+				.andExpect(status().isOk())
+				.andReturn();
+			var actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
+
+			assertThatJson(actualResponse).withMatcher("any-uuid", new AnyUUIDMatcher())
+				.isEqualTo(expectedSuccessResponse);
+		}
+
+		@Test
+		void returnSuccessfulResponseWithLoanSizeEmploymentAndRiskPremium() throws Exception {
+			var mediumHighScore = new Random().nextInt(650, 750);
+			var payload = """
+					{
+					   "applicant": {
+					     "name": "John Doe",
+					     "age": 30,
+					     "monthlyIncome": 75000,
+					     "employmentType": "SELF_EMPLOYED",
+					     "creditScore": %d
+					   },
+					   "loan": {
+					     "amount": 1000001,
+					     "tenureMonths": 36,
+					     "purpose": "PERSONAL"
+					   }
+					 }
+					""".formatted(mediumHighScore);
+			var expectedResponse = """
+					{
+					  "applicationId": "${json-unit.matches:any-uuid}",
+					  "status": "APPROVED",
+					  "riskBand": "MEDIUM",
+					  "offer": {
+					    "interestRate": 15.0,
+					    "tenureMonths": 36,
+					    "emi": 34665.36,
+					    "totalPayable": 1247952.96
+					  }
+					}
+					""";
+			var expectedSuccessResponse = objectMapper.readTree(expectedResponse);
+
+			var result = mockMvc.perform(post("/applications").contentType(MediaType.APPLICATION_JSON).content(payload))
+				.andExpect(status().isOk())
+				.andReturn();
+			var actualResponse = objectMapper.readTree(result.getResponse().getContentAsString());
+
+			assertThatJson(actualResponse).withMatcher("any-uuid", new AnyUUIDMatcher())
+				.isEqualTo(expectedSuccessResponse);
+		}
+
 	}
 
 }
