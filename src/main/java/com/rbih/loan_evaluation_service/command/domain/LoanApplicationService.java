@@ -26,12 +26,12 @@ public class LoanApplicationService {
 		if (isLoanTenureAgeExceedingLimit(application)) {
 			return new LoanApplicationResult.Rejected(UUID.randomUUID(), List.of(AGE_TENURE_LIMIT_EXCEEDED));
 		}
-		var interestRate = getInterestRate();
+		var interestRate = getInterestRate(application);
 		var emiPayables = getEMIForThis(application, interestRate);
 		if (isEmiGreaterThanPercentageOfSalaryLimit(application, emiPayables)) {
 			return new LoanApplicationResult.Rejected(UUID.randomUUID(), List.of(EMI_EXCEEDS_60_PERCENT));
 		}
-		var riskBand = getRiskBankOf(application.applicant().creditScore());
+		var riskBand = getRiskBandOf(application.applicant().creditScore());
 		return new LoanApplicationResult.Approved(UUID.randomUUID(), riskBand, new Offer(interestRate,
 				application.loan().tenureMonths(), emiPayables.emi(), emiPayables.totalPayable()));
 	}
@@ -41,13 +41,13 @@ public class LoanApplicationService {
 			.compareTo(application.applicant().monthlyIncome().multiply(BigDecimal.valueOf(0.6))) > 0;
 	}
 
-	private RiskBand getRiskBankOf(Integer creditScore) {
+	private RiskBand getRiskBandOf(Integer creditScore) {
 		// Illegal values won't come to service class; however, java compiler expects this
 		// to be an exhaustive list.
 		return switch (creditScore) {
 			case Integer score when score >= 750 -> RiskBand.LOW;
 			case Integer score when score >= 650 -> RiskBand.MEDIUM;
-			case Integer score when score >= 600 -> RiskBand.LOW;
+			case Integer score when score >= 600 -> RiskBand.HIGH;
 			default -> throw new IllegalArgumentException("Unsupported creditScore: " + creditScore);
 		};
 	}
@@ -68,7 +68,21 @@ public class LoanApplicationService {
 		return new EmiPayables(emi, totalPayable);
 	}
 
-	private BigDecimal getInterestRate() {
+	private BigDecimal getInterestRate(LoanApplication application) {
+		var riskPremiumInterestRate = getRiskPremiumInterestRate(application);
+		return getBaseInterestRate().add(riskPremiumInterestRate);
+	}
+
+	private BigDecimal getRiskPremiumInterestRate(LoanApplication application) {
+		var riskBand = getRiskBandOf(application.applicant().creditScore());
+		return switch (riskBand) {
+			case LOW -> new BigDecimal("0.0");
+			case MEDIUM -> new BigDecimal("1.5");
+			case HIGH -> new BigDecimal("3.0");
+		};
+	}
+
+	private BigDecimal getBaseInterestRate() {
 		return new BigDecimal("12.00");
 	}
 
