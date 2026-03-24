@@ -11,6 +11,8 @@ import com.rbih.loan_evaluation_service.command.domain.calculator.InterestCalcul
 import com.rbih.loan_evaluation_service.command.domain.calculator.InterestPremiumCalculator;
 import com.rbih.loan_evaluation_service.command.domain.calculator.LoanSizePremiumContributor;
 import com.rbih.loan_evaluation_service.command.domain.calculator.RiskBandPremiumContributor;
+import com.rbih.loan_evaluation_service.command.domain.eligibility.CreditScoreEligibilityRule;
+import com.rbih.loan_evaluation_service.command.domain.eligibility.PreemptiveEligibilityRule;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -41,6 +43,11 @@ public class LoanApplicationConfiguration {
 	public InterestCalculator interestCalculator(BaseInterestRateCalculator baseInterestCalculator,
 			List<InterestPremiumCalculator> premiumContributors) {
 		return new AccumulativeRateCalculator(baseInterestCalculator, premiumContributors);
+	}
+
+	@Bean
+	public PreemptiveEligibilityRule creditScoreEligibilityRule() {
+		return new CreditScoreEligibilityRule(600);
 	}
 
 }

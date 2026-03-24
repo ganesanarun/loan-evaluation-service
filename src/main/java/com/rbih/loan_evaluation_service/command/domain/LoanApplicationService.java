@@ -6,12 +6,12 @@ import java.util.List;
 import java.util.UUID;
 
 import com.rbih.loan_evaluation_service.command.domain.calculator.InterestCalculator;
+import com.rbih.loan_evaluation_service.command.domain.eligibility.LoanEligibilityEngine;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import static com.rbih.loan_evaluation_service.command.domain.RejectionReason.AGE_TENURE_LIMIT_EXCEEDED;
 import static com.rbih.loan_evaluation_service.command.domain.RejectionReason.EMI_EXCEEDS_60_PERCENT;
-import static com.rbih.loan_evaluation_service.command.domain.RejectionReason.LOW_CREDIT_SCORE;
 
 @Service
 @AllArgsConstructor
@@ -23,8 +23,10 @@ public class LoanApplicationService {
 
 	private final InterestCalculator interestCalculator;
 
+	private final LoanEligibilityEngine loanEligibilityEngine;
+
 	public LoanApplicationResult evaluateThis(LoanApplication application) {
-		var preemptiveRejectionReasons = preemptiveEligibility(application);
+		var preemptiveRejectionReasons = loanEligibilityEngine.check(application);
 		if (!preemptiveRejectionReasons.isEmpty()) {
 			return new LoanApplicationResult.Rejected(UUID.randomUUID(), preemptiveRejectionReasons);
 		}
@@ -38,11 +40,6 @@ public class LoanApplicationService {
 		var riskBand = riskBandCalculator.of(application.applicant().creditScore());
 		return new LoanApplicationResult.Approved(UUID.randomUUID(), riskBand, new Offer(interestRate,
 				application.loan().tenureMonths(), emiPayables.emi(), emiPayables.totalPayable()));
-	}
-
-	private List<RejectionReason> preemptiveEligibility(LoanApplication application) {
-		final var lowCreditScore = isLowCreditScore(application);
-		return lowCreditScore ? List.of(LOW_CREDIT_SCORE) : List.of();
 	}
 
 	private List<RejectionReason> checkEligibility(LoanApplication application, EmiPayables emiPayables) {
@@ -62,10 +59,6 @@ public class LoanApplicationService {
 	private boolean isEmiGreaterThanPercentageOfSalaryLimit(LoanApplication application, EmiPayables emiPayables) {
 		return emiPayables.emi()
 			.compareTo(application.applicant().monthlyIncome().multiply(BigDecimal.valueOf(0.6))) > 0;
-	}
-
-	private boolean isLowCreditScore(LoanApplication application) {
-		return application.applicant().creditScore() < 600;
 	}
 
 	private boolean isLoanTenureAgeExceedingLimit(LoanApplication application) {
