@@ -3,6 +3,8 @@ package com.rbih.loan_evaluation_service.command.config;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.rbih.loan_evaluation_service.command.domain.EmiCalculator;
+import com.rbih.loan_evaluation_service.command.domain.LoanApplicationService;
 import com.rbih.loan_evaluation_service.command.domain.RiskBandCalculator;
 import com.rbih.loan_evaluation_service.command.domain.calculator.AccumulativeRateCalculator;
 import com.rbih.loan_evaluation_service.command.domain.calculator.BaseInterestRateCalculator;
@@ -15,7 +17,9 @@ import com.rbih.loan_evaluation_service.command.domain.eligibility.AgeTenureRule
 import com.rbih.loan_evaluation_service.command.domain.eligibility.CreditScoreEligibilityRule;
 import com.rbih.loan_evaluation_service.command.domain.eligibility.EligibilityRule;
 import com.rbih.loan_evaluation_service.command.domain.eligibility.EmiAffordabilityRule;
+import com.rbih.loan_evaluation_service.command.domain.eligibility.LoanEligibilityEngine;
 import com.rbih.loan_evaluation_service.command.domain.eligibility.PreemptiveEligibilityRule;
+import com.rbih.loan_evaluation_service.command.repository.LoanApplicationRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -61,6 +65,14 @@ public class LoanApplicationConfiguration {
 	@Bean
 	public EligibilityRule AgeTenureEligibilityRule() {
 		return new AgeTenureRule(65);
+	}
+
+	@Bean
+	public LoanApplicationService loanApplicationService(EmiCalculator emiCalculator,
+			LoanEligibilityEngine loanEligibilityEngine, RiskBandCalculator riskBandCalculator,
+			InterestCalculator interestCalculator, LoanApplicationRepository loanApplicationRepository) {
+		return new LoanApplicationService(emiCalculator, riskBandCalculator, interestCalculator, loanEligibilityEngine,
+				loanApplicationRepository::save);
 	}
 
 }

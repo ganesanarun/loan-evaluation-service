@@ -1,6 +1,10 @@
 spring:
   application:
     name: loan-evaluation-service
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
 
 management:
   health:
