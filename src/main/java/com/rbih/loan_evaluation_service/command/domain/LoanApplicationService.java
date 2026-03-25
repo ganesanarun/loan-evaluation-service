@@ -30,7 +30,7 @@ public class LoanApplicationService {
 		var preemptiveRejectionReasons = loanEligibilityEngine.check(application);
 		var entity = application.toEntity();
 		if (!preemptiveRejectionReasons.isEmpty()) {
-			log.error("application {} has been rejected preemptively with following reasons {}", application,
+			log.warn("application {} has been rejected preemptively with following reasons {}", application,
 					preemptiveRejectionReasons);
 			var savedEntity = saveLoanApplication.apply(entity.toBuilder().status(REJECTED).createdAt(now()).build());
 			return new LoanApplicationResult.Rejected(savedEntity.getId(), preemptiveRejectionReasons);
@@ -40,7 +40,7 @@ public class LoanApplicationService {
 				interestRate);
 		final var reasons = loanEligibilityEngine.check(application, emiPayables);
 		if (!reasons.isEmpty()) {
-			log.error("application {} has been rejected with following reasons {}", application, reasons);
+			log.warn("application {} has been rejected with following reasons {}", application, reasons);
 			var savedEntity = saveLoanApplication.apply(entity.toBuilder().status(REJECTED).createdAt(now()).build());
 			return new LoanApplicationResult.Rejected(savedEntity.getId(), reasons);
 		}
