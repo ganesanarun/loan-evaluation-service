@@ -1,6 +1,5 @@
 package com.rbih.loan_evaluation_service.command.domain;
 
-import java.math.BigDecimal;
 import java.time.ZonedDateTime;
 import java.util.UUID;
 
@@ -46,10 +45,10 @@ public class LoanApplicationEntity {
 	private EmploymentType employmentType;
 
 	@Column(nullable = false, precision = 15, scale = 2)
-	private BigDecimal monthlyIncome;
+	private Money monthlyIncome;
 
 	@Column(nullable = false, precision = 15, scale = 2)
-	private BigDecimal loanAmount;
+	private Money loanAmount;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)

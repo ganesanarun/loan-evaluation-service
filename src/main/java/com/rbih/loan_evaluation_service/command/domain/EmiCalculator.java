@@ -11,20 +11,19 @@ public class EmiCalculator {
 
 	private static final MathContext MC = new MathContext(20, RoundingMode.HALF_UP);
 
-	private static final int MONEY_SCALE = 2;
-
 	private static final BigDecimal MONTHLY_RATE_DIVISOR = BigDecimal.valueOf(1200);
 
 	/*
 	 * EMI = P * r * (1+r)^n / ((1+r)^n - 1)
 	 */
-	public EmiPayables calculate(BigDecimal principal, int tenureMonths, BigDecimal annualRate) {
+	public EmiPayables calculate(Money principal, int tenureMonths, BigDecimal annualRate) {
+		var p = principal.amount();
 		var monthlyRate = annualRate.divide(MONTHLY_RATE_DIVISOR, MC);
 		var onePlusRPowerN = BigDecimal.ONE.add(monthlyRate).pow(tenureMonths, MC);
-		var numerator = principal.multiply(monthlyRate, MC).multiply(onePlusRPowerN, MC);
+		var numerator = p.multiply(monthlyRate, MC).multiply(onePlusRPowerN, MC);
 		var denominator = onePlusRPowerN.subtract(BigDecimal.ONE);
-		var emi = numerator.divide(denominator, MONEY_SCALE, RoundingMode.HALF_UP);
-		var totalPayable = emi.multiply(BigDecimal.valueOf(tenureMonths)).setScale(MONEY_SCALE, RoundingMode.HALF_UP);
+		var emi = Money.of(numerator.divide(denominator, MC));
+		var totalPayable = emi.multiply(tenureMonths);
 		return new EmiPayables(emi, totalPayable);
 	}
 

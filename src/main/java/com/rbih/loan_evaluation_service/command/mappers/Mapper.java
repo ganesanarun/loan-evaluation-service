@@ -7,6 +7,7 @@ import com.rbih.loan_evaluation_service.command.domain.EmploymentType;
 import com.rbih.loan_evaluation_service.command.domain.Loan;
 import com.rbih.loan_evaluation_service.command.domain.LoanApplication;
 import com.rbih.loan_evaluation_service.command.domain.LoanApplicationResult;
+import com.rbih.loan_evaluation_service.command.domain.Money;
 import com.rbih.loan_evaluation_service.command.domain.Offer;
 import com.rbih.loan_evaluation_service.command.domain.Purpose;
 import com.rbih.loan_evaluation_service.command.model.ApplicantDraft;
@@ -45,7 +46,7 @@ public class Mapper {
 
 	private Applicant from(ApplicantDraft draft) {
 		return new Applicant(draft.getName(), draft.getAge(), draft.getCreditScore(), from(draft.getEmploymentType()),
-				draft.getMonthlyIncome());
+				Money.of(draft.getMonthlyIncome()));
 	}
 
 	private EmploymentType from(com.rbih.loan_evaluation_service.command.model.EmploymentType type) {
@@ -56,7 +57,7 @@ public class Mapper {
 	}
 
 	private Loan from(LoanDraft draft) {
-		return new Loan(draft.getAmount(), from(draft.getPurpose()), draft.getTenureMonths());
+		return new Loan(Money.of(draft.getAmount()), from(draft.getPurpose()), draft.getTenureMonths());
 	}
 
 	private Purpose from(com.rbih.loan_evaluation_service.command.model.LoanPurpose purpose) {
@@ -75,7 +76,8 @@ public class Mapper {
 	}
 
 	private LoanOffer from(Offer offer) {
-		return new LoanOffer(offer.interestRate(), offer.tenureMonths(), offer.emi(), offer.totalPayable());
+		return new LoanOffer(offer.interestRate(), offer.tenureMonths(), offer.emi().amount(),
+				offer.totalPayable().amount());
 	}
 
 	private RiskBand from(com.rbih.loan_evaluation_service.command.domain.RiskBand riskBand) {

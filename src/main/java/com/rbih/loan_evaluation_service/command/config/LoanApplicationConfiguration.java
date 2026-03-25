@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.rbih.loan_evaluation_service.command.domain.EmiCalculator;
 import com.rbih.loan_evaluation_service.command.domain.LoanApplicationService;
+import com.rbih.loan_evaluation_service.command.domain.Money;
 import com.rbih.loan_evaluation_service.command.domain.RiskBandCalculator;
 import com.rbih.loan_evaluation_service.command.domain.calculator.AccumulativeRateCalculator;
 import com.rbih.loan_evaluation_service.command.domain.calculator.BaseInterestRateCalculator;
@@ -38,7 +39,7 @@ public class LoanApplicationConfiguration {
 
 	@Bean
 	public InterestPremiumCalculator loanSizePremiumContributor() {
-		return new LoanSizePremiumContributor(new BigDecimal(10_00_000));
+		return new LoanSizePremiumContributor(Money.of(BigDecimal.valueOf(10_00_000)));
 	}
 
 	@Bean

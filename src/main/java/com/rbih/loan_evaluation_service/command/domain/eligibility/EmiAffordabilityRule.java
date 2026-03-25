@@ -20,7 +20,7 @@ public class EmiAffordabilityRule implements EligibilityRule {
 
 	@Override
 	public Optional<RejectionReason> evaluate(LoanApplication application, EmiPayables emiPayables) {
-		return emiPayables.emi().compareTo(application.applicant().monthlyIncome().multiply(threshold)) > 0
+		return emiPayables.emi().isGreaterThan(application.applicant().monthlyIncome().multiply(threshold))
 				? Optional.of(EMI_EXCEEDS_60_PERCENT) : Optional.empty();
 	}
 
