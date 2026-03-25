@@ -48,6 +48,10 @@ have a clear contract between the layers. This allows for better maintainability
 * From the commits, you can see that writing tests at controller level without mocking the service layer allows me to
   refactor the service layer without having to change the tests. However, if complex business logic required
   having more tests at the domain level, would write more tests at the domain level as well when needed.
+* Using jakarta validations for validating the input request, which is a simple and effective way to ensure that the
+  input data is valid before processing it. The trade-off is that it may not be as flexible as writing custom validation
+  logic, but it is sufficient for the current requirements except handling the invalid enum values, which is throwing
+  a `400 Bad Request` with a generic error message.
 
 ## Future Improvements
 
@@ -70,8 +74,18 @@ have a clear contract between the layers. This allows for better maintainability
 
 * Implementing a more robust audit mechanism to capture decisions made.
 
-* Expose the other endpoints for fetching the loan application status and the offer details, which would allow the applicant to check the
-  status of their application and the details of the offer if they are eligible.
+* Expose the other endpoints for fetching the loan application status and the offer details, which would allow the
+  applicant to check the status of their application and the details of the offer if they are eligible.
 
 * Making the loan evaluation process asynchronous, which would allow for better scalability and a better user experience
   when the evaluation process takes longer than expected.
+
+* Write custom serializers/deserializers for handling the invalid enum values in the request to return a more specific
+  error message indicating which field has the invalid value and what the valid values are. This would improve the user
+  experience and make it easier for clients to correct their requests.
+
+* Implementing the flyway for database schema migration, which would allow for better management of database changes and
+  ensure that the database schema is always in sync with the application code.
+
+* Use mapstruct for mapping between the DTOs and the domain entities, which would reduce boilerplate code and improve
+  maintainability.
